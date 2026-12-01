@@ -74,6 +74,9 @@ This is a list of guides and resources to help you get started with the gpt-oss 
   - [AWS launch blog post](https://aws.amazon.com/blogs/aws/openai-open-weight-models-now-available-on-aws/)
 - Google Colab
   - [gpt-oss-20b inference notebook](https://colab.research.google.com/github/unslothai/notebooks/blob/main/nb/GPT_OSS_MXFP4_(20B)-Inference.ipynb)
+- Morse
+  - [gpt-oss-120b on the Morse API](https://trymorse.ai/inference/models/openai/gpt-oss-120b?src=gh-gpt-oss) (OpenAI-compatible Chat Completions and Responses)
+  - [gpt-oss-20b on the Morse API](https://trymorse.ai/inference/models/openai/gpt-oss-20b?src=gh-gpt-oss)
 
 ## Examples & Tutorials
 
