@@ -1,6 +1,8 @@
 import argparse
 import json
 from datetime import datetime
+from pathlib import Path
+from tempfile import gettempdir
 
 from . import report
 from .basic_eval import BasicEval
@@ -154,6 +156,7 @@ def main():
 
     now = datetime.now()
     date_str = now.strftime("%Y%m%d_%H%M%S")
+    output_dir = Path(gettempdir())
     for model_name, sampler in models.items():
         model_name = model_name.replace("/", "__")
         for eval_name, eval_obj in evals.items():
@@ -162,38 +165,37 @@ def main():
             file_stem = f"{eval_name}_{model_name}_temp{args.temperature}"
             # file stem should also include the year, month, day, and time in hours and minutes
             file_stem += f"_{date_str}"
-            report_filename = f"/tmp/{file_stem}{debug_suffix}.html"
+            report_filename = output_dir / f"{file_stem}{debug_suffix}.html"
             print(f"Writing report to {report_filename}")
-            with open(report_filename, "w") as fh:
-                fh.write(report.make_report(result))
+            report_filename.write_text(report.make_report(result), encoding="utf-8")
             assert result.metrics is not None
             metrics = result.metrics | {"score": result.score}
             # Sort metrics by key
             metrics = dict(sorted(metrics.items()))
             print(metrics)
-            result_filename = f"/tmp/{file_stem}{debug_suffix}.json"
-            with open(result_filename, "w") as f:
-                f.write(json.dumps(metrics, indent=2))
+            result_filename = output_dir / f"{file_stem}{debug_suffix}.json"
+            result_filename.write_text(json.dumps(metrics, indent=2), encoding="utf-8")
             print(f"Writing results to {result_filename}")
 
-            full_result_filename = f"/tmp/{file_stem}{debug_suffix}_allresults.json"
-            with open(full_result_filename, "w") as f:
-                result_dict = {
-                    "score": result.score,
-                    "metrics": result.metrics,
-                    "htmls": result.htmls,
-                    "convos": result.convos,
-                    "metadata": result.metadata,
-                }
-                f.write(json.dumps(result_dict, indent=2))
-                print(f"Writing all results to {full_result_filename}")
+            full_result_filename = output_dir / f"{file_stem}{debug_suffix}_allresults.json"
+            result_dict = {
+                "score": result.score,
+                "metrics": result.metrics,
+                "htmls": result.htmls,
+                "convos": result.convos,
+                "metadata": result.metadata,
+            }
+            full_result_filename.write_text(
+                json.dumps(result_dict, indent=2), encoding="utf-8"
+            )
+            print(f"Writing all results to {full_result_filename}")
 
             mergekey2resultpath[f"{file_stem}"] = result_filename
 
     merge_metrics = []
     for eval_model_name, result_filename in mergekey2resultpath.items():
         try:
-            result = json.load(open(result_filename, "r+"))
+            result = json.loads(result_filename.read_text(encoding="utf-8"))
         except Exception as e:
             print(e, result_filename)
             continue
