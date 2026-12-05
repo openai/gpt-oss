@@ -488,7 +488,7 @@ messages = encoding.parse_messages_from_completion_tokens(output_tokens, Role.AS
 last_message = messages[-1]
 if last_message.recipient.startswith("browser"):
   # perform browser call
-  response_messages = await browser_tool.process(last_message)
+  response_messages = [msg async for msg in browser_tool.process(last_message)]
 
   # extend the current messages and run inference again
   messages.extend(response_messages)
@@ -550,7 +550,7 @@ messages = encoding.parse_messages_from_completion_tokens(output_tokens, Role.AS
 last_message = messages[-1]
 if last_message.recipient == "python":
   # perform python call
-  response_messages = await python_tool.process(last_message)
+  response_messages = [msg async for msg in python_tool.process(last_message)]
 
   # extend the current messages and run inference again
   messages.extend(response_messages)
