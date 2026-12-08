@@ -243,6 +243,7 @@ If you want to modify the code or try the metal implementation set the project u
 
 ```shell
 git clone https://github.com/openai/gpt-oss.git
+cd gpt-oss
 GPTOSS_BUILD_METAL=1 pip install -e ".[metal]"
 ```
 
@@ -279,15 +280,17 @@ torchrun --nproc-per-node=4 -m gpt_oss.generate gpt-oss-120b/original/
 
 We also include an optimized reference implementation that uses [an optimized triton MoE kernel](https://github.com/triton-lang/triton/tree/main/python/triton_kernels/triton_kernels) that supports MXFP4. It also has some optimization on the attention code to reduce the memory cost. To run this implementation, the nightly version of triton and torch will be installed. This version can be run on a single 80GB GPU for `gpt-oss-120b`.
 
-To install the reference Triton implementation run
+From the `gpt-oss` checkout, run:
 
 ```shell
 # You need to install triton from source to use the triton implementation
 git clone https://github.com/triton-lang/triton
-cd triton/
-pip install -r python/requirements.txt
-pip install -e . --verbose --no-build-isolation
-pip install -e python/triton_kernels
+(
+    cd triton/
+    pip install -r python/requirements.txt
+    pip install -e . --verbose --no-build-isolation
+    pip install -e python/triton_kernels
+)
 
 # Install the gpt-oss triton implementation
 pip install -e ".[triton]"
