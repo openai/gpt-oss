@@ -89,7 +89,7 @@ def _tiktoken_vocabulary_lengths(enc_name: str) -> list[int]:
 @dataclasses.dataclass(frozen=True)
 class Tokens:
     tokens: list[int]
-    tok2idx: list[int]  # Offsets = running sum of lengths.
+    tok2idx: list[int]  # Character offsets of token starts; [0] for empty text.
 
 
 @functools.cache
@@ -102,11 +102,8 @@ def max_chars_per_token(enc_name: str) -> int:
 def get_tokens(text: str, enc_name: str) -> Tokens:
     encoding = tiktoken.get_encoding(enc_name)
     tokens = encoding.encode(text, disallowed_special=())
-    _vocabulary_lengths = _tiktoken_vocabulary_lengths(enc_name)
-    tok2idx = [0] + list(itertools.accumulate(_vocabulary_lengths[i] for i in tokens))[
-        :-1
-    ]
-    result = Tokens(tokens=tokens, tok2idx=tok2idx)
+    _, tok2idx = encoding.decode_with_offsets(tokens)
+    result = Tokens(tokens=tokens, tok2idx=tok2idx or [0])
     return result
 
 
@@ -122,8 +119,11 @@ def get_end_loc(
         # COMPUTE NUMBER OF LINES TO SHOW
         txt = join_lines(lines[loc:], add_line_numbers=True, offset=loc)
         # if the text is very short, no need to truncate at all
-        # at least one char per token
-        if len(txt) > view_tokens:
+        # At least one byte per token; characters can span multiple tokens.
+        if (
+            len(txt) > view_tokens
+            or len(txt.encode("utf-8", errors="surrogatepass")) > view_tokens
+        ):
             # limit the amount of text we tokenize here
             upper_bound = max_chars_per_token(encoding_name)
             tok2idx = get_tokens(
