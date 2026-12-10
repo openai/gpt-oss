@@ -11,7 +11,7 @@ _PATTERNS = [
         \s*[:\-–]?                  #   optional separator
         (?:\*{1,2}|_{1,2})          # closing wrapper
         \s*                         # optional space
-        ([ABCD])\b                  # the actual letter
+        ((?-i:[ABCD]))\b             # the actual letter (uppercase only)
         ''',
         re.X
     ),
@@ -31,13 +31,13 @@ _PATTERNS = [
     ''', re.MULTILINE),
 
     # 1) Answer: (C)   or   Answers: (B)
-    re.compile(r'(?ix)\bAnswer[s]?\b\s*[:\-–]?\s*\(\s*([ABCD])\s*\)'),
+    re.compile(r'(?ix)\bAnswer[s]?\b\s*[:\-–]?\s*\(\s*((?-i:[ABCD]))\s*\)'),
 
     # 2) Answer: C    or   Answers – D
     re.compile(r'(?ix)\bAnswer[s]?\b\s*[:\-–]?\s*((?-i:[ABCD]))\b'),
 
     # 3) Option B   or   Choice: C
-    re.compile(r'(?ix)\b(?:Option|Choice)\b\s*[:\-–]?\s*([ABCD])\b'),
+    re.compile(r'(?ix)\b(?:Option|Choice)\b\s*[:\-–]?\s*((?-i:[ABCD]))\b'),
 
     # 7) LaTeX \boxed{...A...}, catches both \boxed{A} and
     #    \boxed{\text{A } 2.08\times10^{-6}\,\mathrm{m}} etc.
