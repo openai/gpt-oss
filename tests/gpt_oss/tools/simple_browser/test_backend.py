@@ -138,4 +138,35 @@ async def test_exa_backend_fetch(mock_session_post):
         assert result.text == "\nURL: https://www.example.com/fetch1\nFetch Result 1 text"
 
 
+@pytest.mark.asyncio
+@pytest.mark.parametrize("provider", ["exa", "youcom_web", "youcom_news"])
+async def test_search_preserves_literal_result_fields(provider):
+    url = "https://example.com/O'Reilly?book=python&edition=2"
+    title = "Working with <string> & friends"
+    summary = "Learn when to use <string>."
+    item = {"url": url, "title": title}
+
+    if provider == "exa":
+        backend = ExaBackend(source="web", api_key="test_api_key")
+        api_response = {"results": [{**item, "summary": summary}]}
+        method = "post"
+    else:
+        backend = YouComBackend(source="web", api_key="test_api_key")
+        if provider == "youcom_web":
+            api_response = {"results": {"web": [{**item, "snippets": [summary]}]}}
+        else:
+            api_response = {"results": {"news": [{**item, "description": summary}]}}
+        method = "get"
+
+    with mock.patch.object(
+        ClientSession, method, return_value=MockAiohttpResponse(api_response, 200)
+    ):
+        async with ClientSession() as session:
+            result = await backend.search(query="test", topn=10, session=session)
+
+    assert result.urls == {"0": url}
+    assert title in result.text
+    assert summary in result.text
+
+
     
