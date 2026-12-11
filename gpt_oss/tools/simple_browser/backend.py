@@ -7,6 +7,7 @@ import asyncio
 import logging
 import os
 from abc import abstractmethod
+from html import escape
 from importlib.metadata import version
 from typing import Callable, ParamSpec, TypeVar
 from urllib.parse import quote
@@ -75,6 +76,22 @@ def maybe_truncate(text: str, num_chars: int = 1024) -> str:
     if len(text) > num_chars:
         text = text[: (num_chars - 3)] + "..."
     return text
+
+
+def _render_search_results(results: list[tuple[object, object, object]]) -> str:
+    items = "".join(
+        f"<li><a href='{escape(str(url))}'>{escape(str(title))}</a> "
+        f"{escape(str(summary))}</li>"
+        for title, url, summary in results
+    )
+    return f"""
+<html><body>
+<h1>Search Results</h1>
+<ul>
+{items}
+</ul>
+</body></html>
+"""
 
 
 @chz.chz(typecheck=True)
@@ -146,22 +163,13 @@ class ExaBackend(Backend):
             "/search",
             {"query": query, "numResults": topn, "contents": {"text": True, "summary": True}},
         )
-        # make a simple HTML page to work with browser format
         titles_and_urls = [
             (result["title"], result["url"], result["summary"])
             for result in data["results"]
         ]
-        html_page = f"""
-<html><body>
-<h1>Search Results</h1>
-<ul>
-{"".join([f"<li><a href='{url}'>{title}</a> {summary}</li>" for title, url, summary in titles_and_urls])}
-</ul>
-</body></html>
-"""
 
         return process_html(
-            html=html_page,
+            html=_render_search_results(titles_and_urls),
             url="",
             title=query,
             display_urls=True,
@@ -217,7 +225,6 @@ class YouComBackend(Backend):
             "/v1/search",
             {"query": query, "count": topn},
         )
-        # make a simple HTML page to work with browser format
         results = data.get("results")
         if not isinstance(results, dict):
             results = {}
@@ -233,17 +240,9 @@ class YouComBackend(Backend):
                 for result in results["news"]
             ]
         titles_and_urls = web_titles_and_urls + news_titles_and_urls
-        html_page = f"""
-<html><body>
-<h1>Search Results</h1>
-<ul>
-{"".join([f"<li><a href='{url}'>{title}</a> {summary}</li>" for title, url, summary in titles_and_urls])}
-</ul>
-</body></html>
-"""
 
         return process_html(
-            html=html_page,
+            html=_render_search_results(titles_and_urls),
             url="",
             title=query,
             display_urls=True,
