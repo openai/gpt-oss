@@ -1190,9 +1190,6 @@ def create_api_server(
 
                 merged_input = _ensure_list(prev_req.input) + list(prev_resp.output)
                 merged_input.extend(_ensure_list(body.input))
-
-                if body.instructions is None:
-                    body.instructions = prev_req.instructions
                 body.input = merged_input
 
         system_message_content = SystemContent.new().with_conversation_start_date(
