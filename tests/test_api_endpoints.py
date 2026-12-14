@@ -93,20 +93,25 @@ class TestResponsesWithSession:
         assert data1["id"] != data2["id"]
     
     def test_response_continuation(self, api_client, sample_request_data):
-        # Create initial response
+        sample_request_data["store"] = True
+        sample_request_data["metadata"] = {"__debug": True}
+        sample_request_data["instructions"] = "Answer in rhyming couplets."
         response1 = api_client.post("/v1/responses", json=sample_request_data)
         assert response1.status_code == status.HTTP_200_OK
         data1 = response1.json()
-        response_id = data1["id"]
-        
-        # Continue the response
+        assert sample_request_data["instructions"] in data1["metadata"]["__debug_input"]
+
         continuation_request = {
             "model": sample_request_data["model"],
-            "response_id": response_id,
-            "input": "Continue the previous thought"
+            "previous_response_id": data1["id"],
+            "input": "Continue the previous thought",
+            "metadata": {"__debug": True},
         }
         response2 = api_client.post("/v1/responses", json=continuation_request)
         assert response2.status_code == status.HTTP_200_OK
+        prompt = response2.json()["metadata"]["__debug_input"]
+        assert sample_request_data["input"] in prompt
+        assert sample_request_data["instructions"] not in prompt
 
 
 class TestErrorHandling:
