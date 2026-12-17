@@ -1,3 +1,9 @@
+import pytest
+
+pytest.importorskip("jinja2")
+pytest.importorskip("numpy")
+pytest.importorskip("tqdm")
+
 from gpt_oss.evals.report import map_with_progress
 
 

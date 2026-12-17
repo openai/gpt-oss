@@ -1,58 +1,58 @@
-import pandas as pd
+from unittest.mock import Mock
+
 import pytest
 
-from gpt_oss.evals import aime_eval, gpqa_eval
+pd = pytest.importorskip("pandas")
+pytest.importorskip("jinja2")
+pytest.importorskip("tqdm")
+
+from gpt_oss.evals.aime_eval import AIME25Eval
+from gpt_oss.evals.gpqa_eval import GPQAEval
 
 
-def test_aime_zero_examples_produces_empty_subset(monkeypatch) -> None:
-    frame = pd.DataFrame([{"question": "q", "answer": "1"}])
-    monkeypatch.setattr(aime_eval.pandas, "read_json", lambda *args, **kwargs: frame)
+@pytest.mark.parametrize("evaluator", [AIME25Eval, GPQAEval])
+def test_zero_examples_skips_dataset_and_sampler(monkeypatch, evaluator) -> None:
+    def fail_read(*args, **kwargs):
+        pytest.fail("empty evaluations should not read the dataset")
 
-    evaluation = aime_eval.AIME25Eval(num_examples=0)
-
-    assert evaluation.examples == []
-
-
-def test_aime_rejects_negative_example_count(monkeypatch) -> None:
-    frame = pd.DataFrame([{"question": "q", "answer": "1"}])
-    monkeypatch.setattr(aime_eval.pandas, "read_json", lambda *args, **kwargs: frame)
-
-    with pytest.raises(ValueError, match="non-negative"):
-        aime_eval.AIME25Eval(num_examples=-1)
-
-
-def test_gpqa_zero_examples_produces_empty_subset(monkeypatch) -> None:
-    frame = pd.DataFrame(
-        [
-            {
-                "Question": "q",
-                "Correct Answer": "a",
-                "Incorrect Answer 1": "b",
-                "Incorrect Answer 2": "c",
-                "Incorrect Answer 3": "d",
-            }
-        ]
-    )
-    monkeypatch.setattr(gpqa_eval.pandas, "read_csv", lambda *args, **kwargs: frame)
-
-    evaluation = gpqa_eval.GPQAEval(num_examples=0)
+    monkeypatch.setattr(pd, "read_json", fail_read)
+    monkeypatch.setattr(pd, "read_csv", fail_read)
+    sampler = Mock()
+    evaluation = evaluator(num_examples=0)
+    result = evaluation(sampler)
 
     assert evaluation.examples == []
+    assert result.score is None
+    assert result.metrics == {}
+    assert result.htmls == result.convos == []
+    sampler.assert_not_called()
 
 
-def test_gpqa_rejects_negative_example_count(monkeypatch) -> None:
-    frame = pd.DataFrame(
-        [
-            {
-                "Question": "q",
-                "Correct Answer": "a",
-                "Incorrect Answer 1": "b",
-                "Incorrect Answer 2": "c",
-                "Incorrect Answer 3": "d",
-            }
-        ]
-    )
-    monkeypatch.setattr(gpqa_eval.pandas, "read_csv", lambda *args, **kwargs: frame)
-
+@pytest.mark.parametrize(
+    "evaluator, reader", [(AIME25Eval, "read_json"), (GPQAEval, "read_csv")]
+)
+def test_negative_count_rejected_before_dataset_read(monkeypatch, evaluator, reader) -> None:
+    monkeypatch.setattr(pd, reader, Mock(side_effect=AssertionError("unexpected read")))
     with pytest.raises(ValueError, match="non-negative"):
-        gpqa_eval.GPQAEval(num_examples=-1)
+        evaluator(num_examples=-1)
+
+
+@pytest.mark.parametrize("evaluator", [AIME25Eval, GPQAEval])
+def test_full_and_positive_counts_still_load_examples(monkeypatch, evaluator) -> None:
+    aime = pd.DataFrame([{"question": "q", "answer": "1"}])
+    gpqa = pd.DataFrame([{"Question": "q1"}, {"Question": "q2"}])
+    monkeypatch.setattr(pd, "read_json", lambda *args, **kwargs: aime)
+    monkeypatch.setattr(pd, "read_csv", lambda *args, **kwargs: gpqa)
+
+    assert len(evaluator(num_examples=None, n_repeats=2).examples) == 4
+    assert len(evaluator(num_examples=1, n_repeats=1).examples) == 1
+
+
+def test_gpqa_debug_keeps_its_fixed_question(monkeypatch) -> None:
+    question = "ESPRESSO spectrograph, please"
+    frame = pd.DataFrame([{"Question": "other"}, {"Question": question}])
+    monkeypatch.setattr(pd, "read_csv", lambda *args, **kwargs: frame)
+
+    evaluation = GPQAEval(debug=True, num_examples=0, n_repeats=1)
+
+    assert [row["Question"] for row in evaluation.examples] == [question]

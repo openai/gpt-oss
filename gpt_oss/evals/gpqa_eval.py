@@ -38,6 +38,15 @@ class GPQAEval(Eval):
         debug: bool = False,
         n_threads: int = 1,
     ):
+        self.n_repeats = n_repeats
+        self.n_threads = n_threads
+        if not debug and num_examples is not None:
+            if num_examples < 0:
+                raise ValueError("num_examples must be non-negative")
+            if num_examples == 0:
+                self.examples = []
+                return
+
         df = pandas.read_csv(
             f"https://openaipublic.blob.core.windows.net/simple-evals/gpqa_{variant}.csv"
         )
@@ -52,19 +61,12 @@ class GPQAEval(Eval):
         else:
             examples = [row.to_dict() for _, row in df.iterrows()]
             if num_examples is not None:
-                if num_examples < 0:
-                    raise ValueError("num_examples must be non-negative")
-                if num_examples == 0:
-                    examples = []
-                else:
-                    assert n_repeats == 1, "n_repeats only supported for num_examples = None"
-                    examples = rng.sample(examples, num_examples)
+                assert n_repeats == 1, "n_repeats only supported for num_examples = None"
+                examples = rng.sample(examples, num_examples)
 
         examples = examples * n_repeats
         examples = [example | {"permutation": rng.sample(range(4), 4)} for example in examples]
         self.examples = examples
-        self.n_repeats = n_repeats
-        self.n_threads = n_threads
 
     def __call__(self, sampler: SamplerBase) -> EvalResult:
         def fn(row: dict):

@@ -49,6 +49,15 @@ class AIME25Eval(Eval):
         num_examples: int | None = None,  # restrict to a subset of the data for debugging
         n_threads: int = 1,
     ):
+        self.n_repeats = n_repeats
+        self.n_threads = n_threads
+        if num_examples is not None:
+            if num_examples < 0:
+                raise ValueError("num_examples must be non-negative")
+            if num_examples == 0:
+                self.examples = []
+                return
+
         path1 = "https://huggingface.co/datasets/opencompass/AIME2025/raw/main/aime2025-I.jsonl"
         df1 = pandas.read_json(path1, lines=True)
         path2 = "https://huggingface.co/datasets/opencompass/AIME2025/raw/main/aime2025-II.jsonl"
@@ -67,18 +76,11 @@ class AIME25Eval(Eval):
         ]
         rng = random.Random(0)
         if num_examples is not None:
-            if num_examples < 0:
-                raise ValueError("num_examples must be non-negative")
-            if num_examples == 0:
-                examples = []
-            else:
-                assert n_repeats == 1, "n_repeats only supported for num_examples = None"
-                examples = rng.sample(examples, num_examples)
+            assert n_repeats == 1, "n_repeats only supported for num_examples = None"
+            examples = rng.sample(examples, num_examples)
         examples = examples * n_repeats
         examples = [example | {"permutation": rng.sample(range(4), 4)} for example in examples]
         self.examples = examples
-        self.n_repeats = n_repeats
-        self.n_threads = n_threads
 
     def __call__(self, sampler: SamplerBase) -> EvalResult:
         def fn(row: dict):
