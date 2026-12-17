@@ -16,7 +16,7 @@ def resolve_checkpoint_path(checkpoint: str) -> str:
     return os.path.expanduser(checkpoint)
 
 
-if __name__ == "__main__":
+def main():
     parser = argparse.ArgumentParser(description="Responses API server")
     parser.add_argument(
         "--checkpoint",
@@ -62,3 +62,7 @@ if __name__ == "__main__":
 
     infer_next_token = setup_model(resolve_checkpoint_path(args.checkpoint))
     uvicorn.run(create_api_server(infer_next_token, encoding), port=args.port)
+
+
+if __name__ == "__main__":
+    main()
