@@ -11,7 +11,21 @@ from vllm import LLM, SamplingParams
 from vllm.inputs import TokensPrompt
 
 DEFAULT_TEMPERATURE = 0.0
-TP = int(os.environ.get("TP", 2))
+
+
+def _tensor_parallel_size() -> int:
+    message = "TP must be a positive integer. Leave it unset to use the default of 2."
+    try:
+        size = int(os.environ.get("TP", "2"))
+    except ValueError:
+        raise ValueError(message) from None
+    if size < 1:
+        raise ValueError(message)
+    return size
+
+
+TP = _tensor_parallel_size()
+
 
 def load_model(checkpoint: str):
     """
