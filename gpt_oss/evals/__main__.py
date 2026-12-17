@@ -67,7 +67,13 @@ def main():
         "--debug", action="store_true", help="Run in debug mode"
     )
     parser.add_argument(
-        "--examples", type=int, help="Number of examples to use (overrides default)"
+        "--examples",
+        type=int,
+        help=(
+            "Number of examples to sample. Outside debug mode, 0 runs the full "
+            "evaluation (eight repeats for AIME and GPQA). With --debug, "
+            "0 uses the debug sample size."
+        ),
     )
 
     args = parser.parse_args()
