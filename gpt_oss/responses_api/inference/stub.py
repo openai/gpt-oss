@@ -1,4 +1,5 @@
 import time
+from contextvars import ContextVar
 from typing import Callable
 
 fake_tokens = [
@@ -124,20 +125,17 @@ fake_tokens = [
 #     198,
 # ]
 
-token_queue = fake_tokens.copy()
+# The server shares this callback across concurrent request tasks.
+_token_position = ContextVar("stub_token_position", default=0)
 
 
 def stub_infer_next_token(
     tokens: list[int], temperature: float = 0.0, new_request: bool = False
 ) -> int:
-    global token_queue
-    if new_request:
-        token_queue = fake_tokens.copy()
-    next_tok = token_queue.pop(0)
-    if len(token_queue) == 0:
-        token_queue = fake_tokens.copy()
+    position = 0 if new_request else _token_position.get()
+    _token_position.set((position + 1) % len(fake_tokens))
     time.sleep(0.1)
-    return next_tok
+    return fake_tokens[position]
 
 
 def setup_model(_checkpoint: str) -> Callable[[list[int], float], int]:

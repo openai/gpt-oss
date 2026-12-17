@@ -1,14 +1,36 @@
-import gpt_oss.responses_api.inference.stub as stub_backend
+from contextvars import Context
+
+from gpt_oss.responses_api.inference import stub
 
 
 def test_new_request_restarts_fake_token_sequence(monkeypatch) -> None:
-    monkeypatch.setattr(stub_backend.time, "sleep", lambda delay: None)
-    monkeypatch.setattr(stub_backend, "token_queue", stub_backend.fake_tokens.copy())
+    monkeypatch.setattr(stub.time, "sleep", lambda delay: None)
+    infer = stub.setup_model("unused")
+    assert infer([], new_request=True) == stub.fake_tokens[0]
+    assert infer([stub.fake_tokens[0]]) == stub.fake_tokens[1]
+    assert infer([], new_request=True) == stub.fake_tokens[0]
 
-    first = stub_backend.stub_infer_next_token([], new_request=False)
-    second = stub_backend.stub_infer_next_token([], new_request=False)
-    restarted = stub_backend.stub_infer_next_token([], new_request=True)
 
-    assert first == stub_backend.fake_tokens[0]
-    assert second == stub_backend.fake_tokens[1]
-    assert restarted == stub_backend.fake_tokens[0]
+def test_interleaved_requests_have_independent_positions(monkeypatch) -> None:
+    monkeypatch.setattr(stub.time, "sleep", lambda delay: None)
+    infer = stub.setup_model("unused")
+
+    # Each async request runs in its own context, sharing the same callback.
+    first, second = Context(), Context()
+    a = [first.run(infer, [], new_request=True)]
+    a.append(first.run(infer, a))
+    b = [second.run(infer, [], new_request=True)]
+    a.append(first.run(infer, a))
+    b.append(second.run(infer, b))
+
+    assert a == stub.fake_tokens[:3]
+    assert b == stub.fake_tokens[:2]
+
+
+def test_stub_wraps_after_the_last_token(monkeypatch) -> None:
+    monkeypatch.setattr(stub.time, "sleep", lambda delay: None)
+    infer = stub.setup_model("unused")
+    tokens = []
+    for _ in range(len(stub.fake_tokens) + 1):
+        tokens.append(infer(tokens, new_request=not tokens))
+    assert tokens == stub.fake_tokens + stub.fake_tokens[:1]
