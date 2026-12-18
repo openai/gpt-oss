@@ -162,6 +162,13 @@ def main():
             file_stem = f"{eval_name}_{model_name}_temp{args.temperature}"
             # file stem should also include the year, month, day, and time in hours and minutes
             file_stem += f"_{date_str}"
+            # Distinct model IDs such as org/model and org__model can share a stem.
+            base_stem = file_stem
+            suffix = 2
+            while file_stem in mergekey2resultpath:
+                file_stem = f"{base_stem}_{suffix}"
+                suffix += 1
+
             report_filename = f"/tmp/{file_stem}{debug_suffix}.html"
             print(f"Writing report to {report_filename}")
             with open(report_filename, "w") as fh:
