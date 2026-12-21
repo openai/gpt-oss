@@ -78,7 +78,7 @@ class ChatCompletionsSampler(SamplerBase):
             except openai.BadRequestError as e:
                 print("Bad Request Error", e)
                 return SamplerResponse(
-                    response_text="No response (bad request).",
+                    response_text="",
                     response_metadata={"usage": None},
                     actual_queried_message_list=message_list,
                 )
