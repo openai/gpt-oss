@@ -336,6 +336,7 @@ class SimpleBrowserTool(Tool):
         self.encoding_name = encoding_name
         self.max_search_results = max_search_results
         self.view_tokens = view_tokens
+        self._wrap_lines = functools.lru_cache(maxsize=1)(wrap_lines)
 
     def get_tool_state(self) -> dict[str, Any]:
         return {"tool_state": self.tool_state.model_dump()}
@@ -399,7 +400,7 @@ sources=""" + self.backend.source
     async def show_page(self, loc: int = 0, num_lines: int = -1) -> Message:
         page = self.tool_state.get_page()
         cursor = self.tool_state.current_cursor
-        lines = wrap_lines(text=page.text)
+        lines = self._wrap_lines(text=page.text)
         total_lines = len(lines)
 
         if loc >= total_lines:
