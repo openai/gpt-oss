@@ -46,3 +46,14 @@ def test_prose_and_incomplete_declarations_are_not_answers(text):
 def test_explicit_answer_later_in_prose_is_preserved():
     assert extract_abcd("Clearly, the answer is (B).") == "B"
     assert extract_abcd("The final choice is C.") is None
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Option A was ruled out.\nThe answer is (D).",
+        "The answer is (D).\nOption A was ruled out.",
+    ],
+)
+def test_explicit_parenthesized_answer_outranks_option_mention(text):
+    assert extract_abcd(text) == "D"

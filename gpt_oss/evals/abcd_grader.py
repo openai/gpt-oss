@@ -30,8 +30,8 @@ _PATTERNS = [
         \s*$                    # optional trailing whitespace, end of line
     ''', re.MULTILINE),
 
-    # 1) Answer: (C)   or   Answers: (B)
-    re.compile(r'(?ix)\bAnswer[s]?\b\s*[:\-–]?\s*\(\s*((?-i:[ABCD]))\s*\)'),
+    # 1) Answer: (C), Answers: (B), or answer is (D)
+    re.compile(r'(?ix)\bAnswer[s]?\b\s*(?:is\s+)?[:\-–]?\s*\(\s*((?-i:[ABCD]))\s*\)'),
 
     # 2) Answer: C    or   Answers – D
     re.compile(r'(?ix)\bAnswer[s]?\b\s*[:\-–]?\s*((?-i:[ABCD]))\b'),
