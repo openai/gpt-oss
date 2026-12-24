@@ -27,8 +27,9 @@ def extract_boxed_text(text):
                     return group.strip()
     # Keep a numeric candidate intact; int() below must not accept only the
     # fractional part, exponent, denominator, or unsigned portion of an answer.
+    # Nonbreaking spaces can group digits just like commas in 1,234.
     pattern = (
-        r"[-+−]?(?:\d+(?:[.,]\d+)*|\.\d+)(?:[eE][-+]?\d+)?"
+        r"[-+−]?(?:\d+(?:[.,\u00a0\u202f]\d+)*|\.\d+)(?:[eE][-+]?\d+)?"
         r"(?:\s*/\s*[-+]?\d+(?:\.\d+)?)?"
     )
     matches = re.findall(pattern, text, re.DOTALL)
