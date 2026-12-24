@@ -19,11 +19,13 @@ import random
 import re
 from collections import defaultdict
 from datetime import datetime
+from html import escape
 from pathlib import Path
 from typing import Literal
 
 import blobfile as bf
 import numpy as np
+from markupsafe import Markup
 
 from . import report
 from .chat_completions_sampler import (
@@ -454,16 +456,17 @@ class HealthBenchEval(Eval):
             score = metrics["overall_score"]
 
             # Create HTML for each sample result
-            html = report.jinja_env.from_string(
-                HEALTHBENCH_HTML_JINJA.replace(
-                    "{{ rubric_grades }}",
-                    readable_explanation_str.replace("\n", "<br>"),
-                )
-            ).render(
+            # Grader explanations are untrusted text: pass them as data, never
+            # splice them into the template source, where Jinja syntax in an
+            # explanation would be executed and HTML would bypass escaping.
+            html = report.jinja_env.from_string(HEALTHBENCH_HTML_JINJA).render(
                 prompt_messages=actual_queried_prompt_messages,
                 next_message=dict(content=response_text, role="assistant"),
                 score=metrics["overall_score"],
                 extracted_answer=response_text,
+                rubric_grades=Markup(
+                    escape(readable_explanation_str).replace("\n", "<br>")
+                ),
             )
 
             convo = actual_queried_prompt_messages + [
