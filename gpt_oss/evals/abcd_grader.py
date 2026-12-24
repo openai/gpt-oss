@@ -25,9 +25,11 @@ _PATTERNS = [
         \s*:?\s*                  # optional colon with optional spaces
         (?:\*{1,2}|_{1,2})?       # optional markdown wrapper before letter
         ((?-i:[ABCD]))          # capture an uppercase answer letter
+        [.!?]?                   # optional terminal mark inside wrapper: **D.**
         (?:\*{1,2}|_{1,2})?       # optional markdown wrapper after letter
         (?![A-Za-z0-9])          # do not accept a letter prefix in prose
-        \s*$                    # optional trailing whitespace, end of line
+        [.!?,;:]*                # optional terminal punctuation: **D**.
+        (?:\s+.*)?$              # optional same-line explanation, end of line
     ''', re.MULTILINE),
 
     # 1) Answer: (C), Answers: (B), or answer is (D)

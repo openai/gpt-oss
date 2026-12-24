@@ -57,3 +57,19 @@ def test_explicit_answer_later_in_prose_is_preserved():
 )
 def test_explicit_parenthesized_answer_outranks_option_mention(text):
     assert extract_abcd(text) == "D"
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "I ruled out **A**.\nAnswer: **D**.",
+        "Answer: **D**.\nI ruled out **A**.",
+        "I ruled out (A).\nAnswer: *D*!",
+        "I ruled out **A**.\nAnswer: __D__?",
+        "I ruled out **A**.\nAnswer: **D.**",
+        "I ruled out **A**.\nAnswer: **D**. The fourth option.",
+        "I ruled out **A**.\nAnswer: **D**, the fourth option.",
+    ],
+)
+def test_wrapped_answer_with_terminal_punctuation_outranks_rejected_letter(text):
+    assert extract_abcd(text) == "D"
