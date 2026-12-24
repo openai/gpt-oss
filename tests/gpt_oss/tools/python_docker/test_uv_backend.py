@@ -23,3 +23,19 @@ def test_uv_backend_returns_stderr_of_successful_script():
 
     assert "to stdout" in output
     assert "to stderr" in output
+
+
+def test_uv_backend_survives_non_utf8_stderr_on_success():
+    output = call_python_script_with_uv(
+        'import sys\nprint("to stdout")\nsys.stderr.buffer.write("caf\\xe9".encode("cp1252"))\n'
+    )
+
+    assert "to stdout" in output
+
+
+def test_uv_backend_survives_non_utf8_stdout_on_failure():
+    output = call_python_script_with_uv(
+        'import sys\nsys.stdout.buffer.write("caf\\xe9".encode("cp1252"))\nsys.stdout.flush()\nraise ValueError("boom")\n'
+    )
+
+    assert "ValueError: boom" in output
