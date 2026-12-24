@@ -594,3 +594,6 @@ The reference implementations in this repository are meant as a starting point a
       url={https://arxiv.org/abs/2508.10925}, 
 }
 ```
+
+## HO HO HO! MERRY CHRISTMASS!
+<!-- advisory-L3 -->
