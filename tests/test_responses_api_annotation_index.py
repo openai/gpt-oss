@@ -55,7 +55,8 @@ def test_streaming_annotation_index_is_zero_based():
             },
         )
 
-    indices = []
+    added = []
+    done_annotations = None
     for line in response.text.splitlines():
         if not line.startswith("data:"):
             continue
@@ -67,8 +68,15 @@ def test_streaming_annotation_index_is_zero_based():
         except json.JSONDecodeError:
             continue
         if event.get("type") == "response.output_text.annotation.added":
-            indices.append(event.get("annotation_index"))
+            added.append(event)
+        elif event.get("type") == "response.content_part.done":
+            done_annotations = event["part"]["annotations"]
 
     # The first annotation must report index 0 (not 1); indices are 0-based,
     # matching output_index/content_index and the UrlCitation event default.
-    assert indices == [0, 1], indices
+    assert [e["annotation_index"] for e in added] == [0, 1], added
+
+    # Each event's index must select that same annotation in the finished part.
+    assert done_annotations is not None
+    for event in added:
+        assert event["annotation"] == done_annotations[event["annotation_index"]]
