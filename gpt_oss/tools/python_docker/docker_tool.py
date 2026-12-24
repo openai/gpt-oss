@@ -91,10 +91,12 @@ def call_python_script_with_uv(script: str) -> str:
         exec_result = subprocess.run(
             ["uv", "run", "--no-project", "python", script_path],
             capture_output=True)
+        # Return stdout and stderr together, like the docker backend, so output
+        # printed before an exception is not lost.
+        # Decode leniently so undecodable bytes in one stream cannot hide the other.
         return (
-            exec_result.stdout.decode("utf-8")
-            if exec_result.returncode == 0
-            else exec_result.stderr.decode("utf-8")
+            exec_result.stdout.decode("utf-8", errors="replace")
+            + exec_result.stderr.decode("utf-8", errors="replace")
         )
 
 
