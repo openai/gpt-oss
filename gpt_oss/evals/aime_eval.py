@@ -24,7 +24,7 @@ def extract_boxed_text(text):
         for match in matches[::-1]:
             for group in match:
                 if group != "":
-                    return group.split(',')[-1].strip()
+                    return group.strip()
     pattern = r'\d+'  # get the last integer if no pattern found
     matches = re.findall(pattern, text, re.DOTALL)
     if matches:
