@@ -100,7 +100,9 @@ def map_with_progress(
 jinja_env = jinja2.Environment(
     loader=jinja2.BaseLoader(),
     undefined=jinja2.StrictUndefined,
-    autoescape=jinja2.select_autoescape(["html", "xml"]),
+    # Templates are built with from_string(), which has no .html name for
+    # select_autoescape() to match, so enable escaping unconditionally.
+    autoescape=True,
 )
 _message_template = """
 <div class="message {{ role }}">
