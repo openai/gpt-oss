@@ -1,7 +1,10 @@
 import unittest
 from unittest.mock import Mock, patch
 
-import torch
+import pytest
+
+torch = pytest.importorskip("torch")
+pytest.importorskip("safetensors")
 
 from gpt_oss.torch.model import TokenGenerator
 
