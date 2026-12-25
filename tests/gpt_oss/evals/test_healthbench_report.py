@@ -1,3 +1,12 @@
+import pytest
+
+# HealthBenchEval pulls in the optional `eval` extra (blobfile, numpy,
+# jinja2 via report rendering); skip collection cleanly without it instead
+# of aborting the whole suite.
+pytest.importorskip("blobfile")
+pytest.importorskip("numpy")
+pytest.importorskip("jinja2")
+
 from gpt_oss.evals.healthbench_eval import HealthBenchEval
 
 
