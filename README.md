@@ -280,19 +280,16 @@ torchrun --nproc-per-node=4 -m gpt_oss.generate gpt-oss-120b/original/
 
 We also include an optimized reference implementation that uses [an optimized triton MoE kernel](https://github.com/triton-lang/triton/tree/main/python/triton_kernels/triton_kernels) that supports MXFP4. It also has some optimization on the attention code to reduce the memory cost. To run this implementation, the nightly version of triton and torch will be installed. This version can be run on a single 80GB GPU for `gpt-oss-120b`.
 
-From the `gpt-oss` checkout, run:
+From the `gpt-oss` checkout, install Triton from source and then the `triton` extra.
 
 ```shell
-# You need to install triton from source to use the triton implementation
-git clone https://github.com/triton-lang/triton
+git clone https://github.com/triton-lang/triton &&
 (
-    cd triton/
-    pip install -r python/requirements.txt
-    pip install -e . --verbose --no-build-isolation
+    cd triton/ &&
+    pip install -r python/requirements.txt &&
+    pip install -e . --verbose --no-build-isolation &&
     pip install -e python/triton_kernels
-)
-
-# Install the gpt-oss triton implementation
+) &&
 pip install -e ".[triton]"
 ```
 
