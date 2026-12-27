@@ -2,11 +2,14 @@ from unittest.mock import Mock
 
 import pytest
 
-from gpt_oss.evals.healthbench_eval import HealthBenchEval, RubricItem
 from gpt_oss.evals.types import SamplerResponse
 
 
 def grade_one(grader):
+    for dependency in ("blobfile", "numpy", "jinja2", "tqdm", "openai"):
+        pytest.importorskip(dependency, reason="HealthBench requires the eval extra")
+    from gpt_oss.evals.healthbench_eval import HealthBenchEval, RubricItem
+
     # Exercise the threaded grading path without downloading the dataset.
     evaluator = HealthBenchEval.__new__(HealthBenchEval)
     evaluator.grader_model = grader
