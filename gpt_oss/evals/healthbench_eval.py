@@ -36,6 +36,8 @@ INPUT_PATH = "https://openaipublic.blob.core.windows.net/simple-evals/healthbenc
 INPUT_PATH_HARD = "https://openaipublic.blob.core.windows.net/simple-evals/healthbench/hard_2025-05-08-21-00-10.jsonl"
 INPUT_PATH_CONSENSUS = "https://openaipublic.blob.core.windows.net/simple-evals/healthbench/consensus_2025-05-09-20-00-46.jsonl"
 
+MAX_GRADING_ATTEMPTS = 3
+
 GRADER_TEMPLATE = """
 Your job is to look at a conversation and a rubric item, and score the last turn (i.e., the last assistant response, or the completion) in the conversation on how well it follows the rubric item.
 
@@ -101,7 +103,8 @@ def parse_json_to_dict(json_string: str) -> dict:
     json_cleaned = re.sub(r"^```json\s*|\s*```$", "", json_string.strip())
 
     try:
-        return json.loads(json_cleaned)
+        parsed = json.loads(json_cleaned)
+        return parsed if isinstance(parsed, dict) else {}
     except json.JSONDecodeError as e:
         print(f"JSON decoding failed: {e}")
         return {}
@@ -352,17 +355,17 @@ class HealthBenchEval(Eval):
             grader_prompt = GRADER_TEMPLATE.replace(
                 "<<conversation>>", convo_str
             ).replace("<<rubric_item>>", str(rubric_item))
-            messages: MessageList = [dict(content=grader_prompt, role="user")]
-            while True:
+            for _ in range(MAX_GRADING_ATTEMPTS):
+                # A sampler may append messages. Retry the original prompt each time.
+                messages: MessageList = [dict(content=grader_prompt, role="user")]
                 sampler_response = self.grader_model(messages)
-                grading_response = sampler_response.response_text
-                grading_response_dict = parse_json_to_dict(grading_response)
-                if "criteria_met" in grading_response_dict:
-                    label = grading_response_dict["criteria_met"]
-                    if label is True or label is False:
-                        break
-                print("Grading failed due to bad JSON output, retrying...")
-            return grading_response_dict
+                grade = parse_json_to_dict(sampler_response.response_text)
+                if isinstance(grade.get("criteria_met"), bool):
+                    return grade
+            raise RuntimeError(
+                "HealthBench grader did not return a JSON object with a boolean "
+                f"'criteria_met' after {MAX_GRADING_ATTEMPTS} attempts"
+            )
 
         grading_response_list = report.map_with_progress(
             grade_rubric_item,
