@@ -18,13 +18,10 @@ def format_aime_question(row):
     return AIME_TEMPLATE.format(question=row["question"])
 
 def extract_boxed_text(text):
-    pattern = r'boxed{(.*?)}|framebox{(.*?)}'
-    matches = re.findall(pattern, text, re.DOTALL)
+    matches = re.findall(r'(?:boxed|framebox){(.*?)}', text, re.DOTALL)
     if matches:
-        for match in matches[::-1]:
-            for group in match:
-                if group != "":
-                    return group.split(',')[-1].strip()
+        # An explicitly blank final answer supersedes any earlier draft.
+        return matches[-1].split(',')[-1].strip()
     pattern = r'\d+'  # get the last integer if no pattern found
     matches = re.findall(pattern, text, re.DOTALL)
     if matches:
