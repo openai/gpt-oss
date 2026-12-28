@@ -69,12 +69,12 @@ class ChatCompletionsSampler(SamplerBase):
 
                 if not content:
                     raise ValueError("OpenAI API returned empty response; retrying")
-                response_metadata = {"usage": response.usage}
-                if reasoning:
-                    response_metadata["reasoning"] = reasoning
                 return SamplerResponse(
                     response_text=content,
-                    response_metadata=response_metadata,
+                    response_metadata={
+                        "usage": response.usage,
+                        **({"reasoning": reasoning} if reasoning else {}),
+                    },
                     actual_queried_message_list=message_list,
                 )
             except openai.BadRequestError as e:

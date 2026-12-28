@@ -57,3 +57,29 @@ def test_missing_reasoning_does_not_add_metadata_field() -> None:
     result = sampler([{"role": "user", "content": "question"}])
 
     assert result.response_metadata == {"usage": usage}
+
+
+def test_retry_does_not_send_reasoning_from_empty_response(monkeypatch) -> None:
+    empty = SimpleNamespace(
+        choices=[SimpleNamespace(message=SimpleNamespace(content="", reasoning="marker"))],
+        usage=None,
+    )
+    success = SimpleNamespace(
+        choices=[SimpleNamespace(message=SimpleNamespace(content="ok"))],
+        usage=None,
+    )
+    sampler = _sampler_with_response(success)
+    create = sampler.client.chat.completions.create
+    create.side_effect = [empty, success]
+    sleep = Mock(side_effect=[None])
+    monkeypatch.setattr("gpt_oss.evals.chat_completions_sampler.time.sleep", sleep)
+    messages = [{"role": "user", "content": "question"}]
+
+    result = sampler(messages.copy())
+
+    sleep.assert_called_once_with(1)
+    assert create.call_count == 2
+    assert create.call_args.kwargs["messages"] == messages
+    assert result.actual_queried_message_list == messages
+    assert result.response_text == "ok"
+    assert result.response_metadata == {"usage": None}
