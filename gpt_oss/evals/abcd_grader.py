@@ -20,28 +20,27 @@ _PATTERNS = [
     re.compile(r'''(?ix)           # ignore case, allow verbose mode
         ^\s*                      # optional leading whitespace
         (?:\*{1,2}|_{1,2})?       # optional markdown wrapper
-        Answer:?                   # the word 'answer' with an optional colon
-        (?:\*{1,2}|_{1,2})?       # optional markdown wrapper again
-        \s*:?\s*                  # optional colon with optional spaces
+        Answer                    # require a colon inside or outside the wrapper
+        (?: : (?:\*{1,2}|_{1,2})? | (?:\*{1,2}|_{1,2})? \s* : )
+        \s*
         (?:\*{1,2}|_{1,2})?       # optional markdown wrapper before letter
-        ([ABCD])                 # capture the letter
+        ([ABCD])(?![a-z0-9])      # a complete letter, never the start of a word
         (?:\*{1,2}|_{1,2})?       # optional markdown wrapper after letter
-        \s*                     # optional trailing whitespace, end of line
     ''', re.MULTILINE),
 
     # 1) Answer: (C)   or   Answers: (B)
     re.compile(r'(?ix)\bAnswer[s]?\b\s*[:\-–]?\s*\(\s*([ABCD])\s*\)'),
 
     # 2) Answer: C    or   Answers – D
-    re.compile(r'(?ix)\bAnswer[s]?\b\s*[:\-–]?\s*([ABCD])\b'),
+    re.compile(r'(?ix)\bAnswer[s]?\b\s*[:\-–]\s*([ABCD])\b'),
 
-    # 3) Standalone Option/Choice declarations, e.g. "Option B" or "Choice: C".
+    # 3) Standalone declarations can omit the colon, e.g. "Answer B" or "Option C".
     # Requiring the whole line prevents explanatory prose such as
     # "Option B is incorrect" from overriding an earlier explicit answer.
     re.compile(
         r'''(?imx)^\s*
         (?:\*{1,2}|_{1,2})?
-        (?:Option|Choice)
+        (?:Answers?|Option|Choice)
         (?:\*{1,2}|_{1,2})?
         \s*[:\-–]?\s*
         (?:\*{1,2}|_{1,2})?
@@ -50,6 +49,12 @@ _PATTERNS = [
         \s*[\.)]?\s*$
         '''
     ),
+
+    # Preserve inline forms such as "I choose Option B." as fallbacks.
+    # They can also describe rejected choices, so never use them to revise
+    # an explicit declaration.
+    re.compile(r'(?ix)\bAnswers?\b\s+([ABCD])\b'),
+    re.compile(r'(?imx)\b(?:Option|Choice)\b\s*[:\-–]?\s*([ABCD])\b\s*[.)]?\s*$'),
 
     # 7) LaTeX \boxed{...A...}, catches both \boxed{A} and
     #    \boxed{\text{A } 2.08\times10^{-6}\,\mathrm{m}} etc.

@@ -51,3 +51,21 @@ def test_standalone_choice_declaration_still_overrides_answer() -> None:
     text = "Answer: A\nI reconsidered.\nChoice: B"
 
     assert extract_abcd(text) == "B"
+
+
+def test_inline_choices_remain_available_as_fallbacks() -> None:
+    assert extract_abcd("I choose Option B.") == "B"
+    assert extract_abcd("My final choice: D.") == "D"
+
+
+def test_explanations_do_not_replace_an_explicit_answer() -> None:
+    assert extract_abcd("Answer: A\nAnswer choices were shuffled.") == "A"
+    assert extract_abcd("Answer: A\nAnswer B is incorrect.") == "A"
+    assert extract_abcd("Answer: A\nAnswer: definitely A.") == "A"
+    assert extract_abcd("Answer: A\nI ruled out Option B.") == "A"
+
+
+def test_standalone_and_markdown_corrections_remain_declarations() -> None:
+    assert extract_abcd("Answer: A\nAnswer B") == "B"
+    assert extract_abcd("Answer: A\n__Answer:__ __C__") == "C"
+    assert extract_abcd("Answer: A\n**Answer**: **D**") == "D"
