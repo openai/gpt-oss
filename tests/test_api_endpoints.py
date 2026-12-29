@@ -15,6 +15,36 @@ class TestResponsesEndpoint:
         assert data["object"] == "response"
         assert data["model"] == sample_request_data["model"]
     
+    @pytest.mark.parametrize("parts", [["New ", "York"], []])
+    def test_text_parts_stay_in_one_message(self, api_client, parts):
+        response = api_client.post(
+            "/v1/responses",
+            json={
+                "metadata": {"__debug": True},
+                "input": [
+                    {"role": "user", "content": "Which city?"},
+                    {
+                        "role": "assistant",
+                        "content": [{"type": "output_text", "text": part} for part in parts],
+                    },
+                    {
+                        "role": "user",
+                        "content": [
+                            {"type": "input_text", "text": "More "},
+                            {"type": "input_text", "text": "details?"},
+                        ],
+                    },
+                ],
+            },
+        )
+        assert response.status_code == status.HTTP_200_OK
+        prompt = response.json()["metadata"]["__debug_input"]
+        assert (
+            "<|start|>user<|message|>Which city?<|end|>"
+            f"<|start|>assistant<|channel|>final<|message|>{''.join(parts)}<|end|>"
+            "<|start|>user<|message|>More details?<|end|>"
+        ) in prompt
+
     def test_response_with_high_reasoning(self, api_client, sample_request_data):
         sample_request_data["reasoning_effort"] = "high"
         response = api_client.post("/v1/responses", json=sample_request_data)

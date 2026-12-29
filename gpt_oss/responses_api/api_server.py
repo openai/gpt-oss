@@ -18,6 +18,7 @@ from openai_harmony import (
     StreamableParser,
     StreamState,
     SystemContent,
+    TextContent,
     ToolDescription,
 )
 
@@ -1271,19 +1272,15 @@ def create_api_server(
                 if item.type == "message":
                     # TODO: add system prompt handling
                     if isinstance(item.content, str):
-                        messages.append(
-                            Message.from_role_and_content(item.role, item.content)
-                        )
+                        message = Message.from_role_and_content(item.role, item.content)
                     else:
-                        for content_item in item.content:
-                            messages.append(
-                                Message.from_role_and_content(
-                                    item.role, content_item.text
-                                )
-                            )
-                    # add final channel to the last assistant message if it's from the assistant
+                        message = Message.from_role_and_contents(
+                            item.role,
+                            [TextContent(text=part.text) for part in item.content],
+                        )
                     if item.role == Role.ASSISTANT:
-                        messages[-1] = messages[-1].with_channel("final")
+                        message = message.with_channel("final")
+                    messages.append(message)
                 elif item.type == "reasoning":
                     # Only include reasoning if it is after the last assistant message and we are handling a function call at the moment
                     if (
