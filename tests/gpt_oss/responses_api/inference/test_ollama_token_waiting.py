@@ -140,9 +140,12 @@ def test_api_waits_without_inventing_tokens(harmony_encoding, stream):
     from gpt_oss.responses_api.api_server import create_api_server
 
     produced = harmony_encoding.encode(
-        "<|channel|>final<|message|>Only real output<|return|>", allowed_special="all"
+        "<|channel|>final<|message|>!Only real output<|return|>", allowed_special="all"
     )
-    pending = iter([None, None, *produced])
+    # In Harmony, "!" is token 0. A real zero after a wait must reach the parser.
+    zero = produced.index(0)
+    polls = [None, None, *produced[:zero], None, *produced[zero:]]
+    pending = iter(polls)
     request_flags = []
 
     def infer(tokens, temperature=0.0, new_request=False):
@@ -172,5 +175,34 @@ def test_api_waits_without_inventing_tokens(harmony_encoding, stream):
         for part in item.get("content", [])
         if part.get("type") == "output_text"
     ]
-    assert texts == ["Only real output"]
-    assert request_flags == [True] + [False] * (len(produced) + 1)
+    assert texts == ["!Only real output"]
+    assert request_flags == [True] + [False] * (len(polls) - 1)
+
+
+def test_client_can_disconnect_during_empty_poll(harmony_encoding, monkeypatch):
+    import asyncio
+
+    from fastapi import Request
+    from fastapi.testclient import TestClient
+
+    from gpt_oss.responses_api.api_server import create_api_server
+
+    disconnected = asyncio.Event()
+    polls = 0
+
+    async def is_disconnected(self):
+        return disconnected.is_set()
+
+    def infer(tokens, temperature=0.0, new_request=False):
+        nonlocal polls
+        polls += 1
+        assert polls == 1, "polled again before handling the disconnect"
+        asyncio.get_running_loop().call_soon(disconnected.set)
+        return None
+
+    monkeypatch.setattr(Request, "is_disconnected", is_disconnected)
+    with TestClient(create_api_server(infer, harmony_encoding)) as client:
+        client.post("/v1/responses", json={"input": "test", "stream": False})
+
+    assert disconnected.is_set()
+    assert polls == 1
