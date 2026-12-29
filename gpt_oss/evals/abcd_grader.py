@@ -36,7 +36,7 @@ _PATTERNS = [
     re.compile(r'(?ix)\bAnswer[s]?\b\s*(?:is\s+)?[:\-–]?\s*\(\s*((?-i:[ABCD]))\s*\)'),
 
     # 2) Answer: C    or   Answers – D
-    re.compile(r'(?ix)\bAnswer[s]?\b\s*[:\-–]?\s*((?-i:[ABCD]))\b'),
+    re.compile(r'(?ix)\bAnswer[s]?\b\s*[:\-–]?\s*\${0,2}\s*((?-i:[ABCD]))\b\s*\${0,2}'),
 
     # 3) Option B   or   Choice: C
     re.compile(r'(?ix)\b(?:Option|Choice)\b\s*[:\-–]?\s*((?-i:[ABCD]))\b'),
