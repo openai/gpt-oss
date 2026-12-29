@@ -57,10 +57,6 @@ class ResponsesSampler(SamplerBase):
                 for output in response.output:
                     if hasattr(output, "text"):
                         message_list.append(self._pack_message(getattr(output, "role", "assistant"), output.text))
-                    elif hasattr(output, "content"):
-                        for c in output.content:
-                            # c.text handled below
-                            pass
 
                 return SamplerResponse(
                     response_text=response.output_text,
