@@ -13,6 +13,8 @@ from gpt_oss.evals.abcd_grader import extract_abcd
         (r"\boxed{A}", "A"),
         ("D) The fourth option.", "D"),
         ("**D**", "D"),
+        ("**Answer: $B$**", "B"),
+        ("Answer: $$B$$", "B"),
         ("Answer: C\nAdditional reasoning follows.", "C"),
     ],
 )
