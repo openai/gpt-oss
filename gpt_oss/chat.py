@@ -5,6 +5,7 @@ Harmony chat with tools
 import atexit
 import argparse
 import asyncio
+import codecs
 import datetime
 import os
 from pathlib import Path
@@ -244,6 +245,7 @@ def main(args):
         if args.raw:
             # Print the last two tokens, which are the start of the assistant message
             print(encoding.decode(tokens[-2:]), flush=True, end="")
+            raw_decoder = codecs.getincrementaldecoder("utf-8")(errors="replace")
 
         parser = StreamableParser(encoding, role=Role.ASSISTANT)
         field_created = False
@@ -252,7 +254,11 @@ def main(args):
         for predicted_token in generator.generate(tokens, encoding.stop_tokens_for_assistant_actions()):
             parser.process(predicted_token)
             if args.raw:
-                print(encoding.decode([predicted_token]), end="", flush=True)
+                # A UTF-8 character can span tokens. Recover the original bytes
+                # through Harmony's public decode API before decoding the stream.
+                piece = encoding.decode([predicted_token], errors="surrogateescape")
+                token_bytes = piece.encode("utf-8", errors="surrogateescape")
+                print(raw_decoder.decode(token_bytes), end="", flush=True)
                 continue
 
             if parser.state == StreamState.EXPECT_START:
@@ -283,6 +289,8 @@ def main(args):
                 current_output_text += output_text_delta_buffer
                 output_text_delta_buffer = ""
 
+        if args.raw:
+            print(raw_decoder.decode(b"", final=True), end="", flush=True)
         messages += parser.messages
 
 
