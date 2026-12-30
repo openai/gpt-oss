@@ -22,6 +22,8 @@ from gpt_oss.evals.abcd_grader import extract_abcd
         ("Answer: $$B. $$", "B"),
         ("__Answer: $B. $__", "B"),
         ("A is ruled out. Answer: $B. $", "B"),
+        ("I ruled out **A**.\nAnswer: $B. $", "B"),
+        ("Answer: $B. $\nI ruled out **A**.", "B"),
         ("I ruled out **A**.\n__Answer: $B$__", "B"),
         ("Answer: C\nAdditional reasoning follows.", "C"),
     ],
