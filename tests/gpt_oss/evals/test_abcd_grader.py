@@ -15,6 +15,10 @@ from gpt_oss.evals.abcd_grader import extract_abcd
         ("**D**", "D"),
         ("**Answer: $B$**", "B"),
         ("Answer: $$B$$", "B"),
+        ("__Answer: $B$__", "B"),
+        ("__Answer: $$B$$__", "B"),
+        ("Answer: __$B$__", "B"),
+        ("I ruled out **A**.\n__Answer: $B$__", "B"),
         ("Answer: C\nAdditional reasoning follows.", "C"),
     ],
 )
@@ -38,6 +42,9 @@ def test_valid_answer_declarations_are_still_extracted(text, expected):
         "Option b",
         "**Answer:** b",
         "Answer: Caution",
+        "Answer: $B$$",
+        "Answer: $$B$",
+        "Answer: $B", "Answer: B$",
         "After checking, C",
     ],
 )
