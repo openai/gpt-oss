@@ -24,8 +24,8 @@ _PATTERNS = [
         (?:\*{1,2}|_{1,2})?       # optional markdown wrapper again
         \s*:?\s*                  # optional colon with optional spaces
         (?:\*{1,2}|_{1,2})?       # optional markdown wrapper before letter
-        ((?-i:[ABCD]))          # capture an uppercase answer letter
-        [.!?]?                   # optional terminal mark inside wrapper: **D.**
+        (?P<latex>\$\$|\$)?       (?P<letter>(?-i:[ABCD]))  # capture an uppercase answer letter
+        [.!?]?(?(latex)(?P=latex))  # optional terminal mark, then matching LaTeX delimiter
         (?:\*{1,2}|_{1,2})?       # optional markdown wrapper after letter
         (?![A-Za-z0-9])          # do not accept a letter prefix in prose
         [.!?,;:]*                # optional terminal punctuation: **D**.
@@ -35,8 +35,8 @@ _PATTERNS = [
     # 1) Answer: (C), Answers: (B), or answer is (D)
     re.compile(r'(?ix)\bAnswer[s]?\b\s*(?:is\s+)?[:\-–]?\s*\(\s*((?-i:[ABCD]))\s*\)'),
 
-    # 2) Answer: C    or   Answers – D
-    re.compile(r'(?ix)\bAnswer[s]?\b\s*[:\-–]?\s*\${0,2}\s*((?-i:[ABCD]))\b\s*\${0,2}'),
+    # 2) Answer: C, Answers – D, or __Answer: $B$__ (LaTeX delimiters must pair)
+    re.compile(r'(?ix)(?<![A-Za-z0-9_*])(?:\*{1,2}|_{1,2})?Answer[s]?\b\s*[:\-–]?\s*(?:\*{1,2}|_{1,2})?\s*(?P<latex>\$\$|\$)?\s*(?P<letter>(?-i:[ABCD]))\b\s*(?(latex)(?P=latex))(?!\$)'),
 
     # 3) Option B   or   Choice: C
     re.compile(r'(?ix)\b(?:Option|Choice)\b\s*[:\-–]?\s*((?-i:[ABCD]))\b'),
@@ -90,7 +90,7 @@ def extract_abcd(text: str) -> str | None:
     for prio, pat in enumerate(_PATTERNS):
         m = pat.search(text)
         if m:
-            letter = m.group(1).upper()
+            letter = (m.groupdict().get("letter") or m.group(1)).upper()
             if letter in 'ABCD':
                 matches.append((prio, m, letter))
 
