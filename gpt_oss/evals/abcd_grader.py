@@ -25,7 +25,7 @@ _PATTERNS = [
         \s*:?\s*                  # optional colon with optional spaces
         (?:\*{1,2}|_{1,2})?       # optional markdown wrapper before letter
         (?P<latex>\$\$|\$)?       (?P<letter>(?-i:[ABCD]))  # capture an uppercase answer letter
-        [.!?]?(?(latex)(?P=latex))  # optional terminal mark, then matching LaTeX delimiter
+        [.!?]?[ \t]*(?(latex)(?P=latex))  # optional terminal mark, then matching LaTeX delimiter
         (?:\*{1,2}|_{1,2})?       # optional markdown wrapper after letter
         (?![A-Za-z0-9])          # do not accept a letter prefix in prose
         [.!?,;:]*                # optional terminal punctuation: **D**.
@@ -36,7 +36,7 @@ _PATTERNS = [
     re.compile(r'(?ix)\bAnswer[s]?\b\s*(?:is\s+)?[:\-–]?\s*\(\s*((?-i:[ABCD]))\s*\)'),
 
     # 2) Answer: C, Answers – D, or __Answer: $B$__ (LaTeX delimiters must pair)
-    re.compile(r'(?ix)(?<![A-Za-z0-9_*])(?:\*{1,2}|_{1,2})?Answer[s]?\b\s*[:\-–]?\s*(?:\*{1,2}|_{1,2})?\s*(?P<latex>\$\$|\$)?\s*(?P<letter>(?-i:[ABCD]))\b\s*(?(latex)(?P=latex))(?!\$)'),
+    re.compile(r'(?ix)(?<![A-Za-z0-9_*])(?:\*{1,2}|_{1,2})?Answer[s]?\b\s*[:\-–]?\s*(?:\*{1,2}|_{1,2})?\s*(?P<latex>\$\$|\$)?\s*(?P<letter>(?-i:[ABCD]))\b\s*[.!?]?[ \t]*(?(latex)(?P=latex))(?!\$)'),
 
     # 3) Option B   or   Choice: C
     re.compile(r'(?ix)\b(?:Option|Choice)\b\s*[:\-–]?\s*((?-i:[ABCD]))\b'),
