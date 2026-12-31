@@ -18,7 +18,7 @@ def format_aime_question(row):
     return AIME_TEMPLATE.format(question=row["question"])
 
 def extract_boxed_text(text):
-    pattern = r'boxed\s*{(.*?)}|framebox{(.*?)}'
+        pattern = r'boxed\s*{(.*?)}|framebox\s*{(.*?)}'
     matches = re.findall(pattern, text, re.DOTALL)
     if matches:
         for match in matches[::-1]:
