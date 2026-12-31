@@ -269,7 +269,11 @@ def find_context(
     lines: List[str], context: List[str], start: int, eof: bool
 ) -> Tuple[int, int]:
     if eof:
-        new_index, fuzz = find_context_core(lines, context, len(lines) - len(context))
+        end = len(lines)
+        if end and lines[-1] == "":
+            # A trailing newline leaves an empty string after split("\n").
+            end -= 1
+        new_index, fuzz = find_context_core(lines, context, end - len(context))
         if new_index != -1:
             return new_index, fuzz
         new_index, fuzz = find_context_core(lines, context, start)
