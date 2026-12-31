@@ -60,6 +60,17 @@ def _reset_stream_state():
 def setup_model(checkpoint: str) -> Callable[[list[int], float, bool], int]:
     encoding = load_harmony_encoding(HarmonyEncodingName.HARMONY_GPT_OSS)
     model_name = checkpoint
+    special_prefixes = {
+        token[:i] for token in encoding.special_tokens_set for i in range(1, len(token))
+    }
+
+    def _enqueue(text: str, done: bool = False) -> None:
+        tokens = encoding.encode(text, allowed_special="all")
+        if done:
+            tokens.append(EOS_TOKEN)
+        with _buffer_lock:
+            _token_buffer.extend(tokens)
+        _touch_progress()
 
     def _start_stream(token_ids: list[int], temperature: float):
         prompt_text = encoding.decode(token_ids)
@@ -69,8 +80,8 @@ def setup_model(checkpoint: str) -> Callable[[list[int], float, bool], int]:
             global _stream_error
             global _previous_request_tokens
 
-            accum_text = ""
-            last_len = 0  # number of tokens already emitted
+            pending = ""
+            done = False
 
             try:
                 url = "http://localhost:11434/api/generate"
@@ -90,21 +101,24 @@ def setup_model(checkpoint: str) -> Callable[[list[int], float, bool], int]:
                             continue
                         obj = json.loads(line)
 
-                        if isinstance(obj.get("response"), str):
-                            accum_text += obj["response"]
-                            toks = encoding.encode(accum_text, allowed_special="all")
-                            if len(toks) > last_len:
-                                new_toks = toks[last_len:]
-                                with _buffer_lock:
-                                    _token_buffer.extend(new_toks)
-                                last_len = len(toks)
-                                _touch_progress()
-
-                        if obj.get("done", False):
-                            _token_buffer.append(EOS_TOKEN)
-                            last_len = len(toks)
-                            _touch_progress()
+                        chunk = obj.get("response")
+                        if isinstance(chunk, str):
+                            pending += chunk
+                        done = obj.get("done", False)
+                        if done:
                             break
+
+                        # Re-encoding earlier text can change tokens already sent.
+                        # Only hold back a possible split Harmony marker.
+                        split_at = pending.rfind("<")
+                        if split_at < 0 or pending[split_at:] not in special_prefixes:
+                            split_at = len(pending)
+                        if split_at:
+                            _enqueue(pending[:split_at])
+                            pending = pending[split_at:]
+
+                    if pending or done:
+                        _enqueue(pending, done=done)
 
                 _stream_done.set()
 
