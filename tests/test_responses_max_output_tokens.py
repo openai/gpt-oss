@@ -71,7 +71,7 @@ def test_max_output_tokens_streaming_deltas_match_final_output():
             event = json.loads(line[len("data: ") :])
             if event["type"] == "response.output_text.delta":
                 deltas.append(event["delta"])
-            elif event["type"] == "response.completed":
+            elif event["type"] == "response.incomplete":
                 completed_response = event["response"]
 
     assert calls[0] == 5
@@ -162,7 +162,7 @@ def test_max_output_tokens_flushes_buffered_partial_citation_in_stream():
             event = json.loads(line[len("data: ") :])
             if event["type"] == "response.output_text.delta":
                 deltas.append(event["delta"])
-            elif event["type"] == "response.completed":
+            elif event["type"] == "response.incomplete":
                 completed_response = event["response"]
 
     assert calls[0] == 6
@@ -211,7 +211,7 @@ def test_max_output_tokens_after_final_partial_citation_flushes_before_item_done
                 deltas_by_item.setdefault(item_id, []).append(event["delta"])
             elif event_type == "response.output_item.done":
                 done_ids.add(event["item"]["id"])
-            elif event_type == "response.completed":
+            elif event_type == "response.incomplete":
                 completed_response = event["response"]
 
     assert calls[0] == max_tokens

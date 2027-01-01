@@ -36,6 +36,7 @@ from .events import (
     ResponseContentPartDone,
     ResponseCreatedEvent,
     ResponseEvent,
+    ResponseIncompleteEvent,
     ResponseInProgressEvent,
     ResponseOutputItemAdded,
     ResponseOutputItemDone,
@@ -1207,7 +1208,12 @@ def create_api_server(
                 if self.store_callback and self.request_body.store:
                     self.store_callback(self.response_id, self.request_body, response)
                 yield self._send_event(
-                    ResponseCompletedEvent(
+                    ResponseIncompleteEvent(
+                        type="response.incomplete",
+                        response=response,
+                    )
+                    if response.status == "incomplete"
+                    else ResponseCompletedEvent(
                         type="response.completed",
                         response=response,
                     )
