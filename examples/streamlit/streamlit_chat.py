@@ -275,7 +275,7 @@ def run(container):
                 session["code_text"] = final_code
                 if final_code:
                     session["code"].code(final_code, language="python")
-        elif event_type == "response.completed":
+        elif event_type in ("response.completed", "response.incomplete"):
             response = data.get("response", {})
             if debug_mode:
                 container.expander("Debug", expanded=False).code(
