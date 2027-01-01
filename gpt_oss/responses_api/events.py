@@ -31,6 +31,10 @@ class ResponseCompletedEvent(ResponseEvent):
     type: Literal["response.completed"]
     response: ResponseObject
 
+class ResponseIncompleteEvent(ResponseEvent):
+    type: Literal["response.incomplete"]
+    response: ResponseObject
+
 
 class ResponseOutputTextDelta(ResponseEvent):
     type: Literal["response.output_text.delta"] = "response.output_text.delta"
